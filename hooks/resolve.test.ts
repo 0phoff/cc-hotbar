@@ -1,0 +1,84 @@
+import { expect, test } from 'claude-code/testing'
+import { resolve } from './resolve'
+import type { Config } from './resolve'
+
+const cwd = '/work/api/sub'
+const ids = (b: { id: string }[] | undefined) => b?.map(x => x.id)
+const btn = (c: string) => ({ command: `/${c}` })
+const base: Config = { buttons: [btn('a'), btn('b'), btn('c')] }
+
+test('defaults: white, no icon, left, gap 2, label from command', () => {
+  const l = resolve({ buttons: [{ command: '/credit-status --x' }] }, [], cwd)!
+  expect(l.left[0]).toMatchObject({ id: 'credit-status', label: 'credit-status', color: 'white', kind: 'command', icon: undefined })
+  expect(l).toMatchObject({ right: [], gap: 2, paddingLeft: 0, paddingRight: 0 })
+})
+
+test('a button with nothing to do is kept and does nothing', () => {
+  expect(resolve({ buttons: [{ id: 'idle' }] }, [], cwd)!.left[0]).toMatchObject({ id: 'idle', kind: 'action' })
+})
+
+test('contributed buttons are actions; config overrides their look; iconColor falls back to color', () => {
+  const b = resolve({ buttons: [{ id: 'md', color: 'red' }] }, [{ id: 'md', label: 'multidiff', icon: '⎇' }], cwd)!.left[0]
+  expect(b).toMatchObject({ kind: 'action', label: 'multidiff', icon: '⎇', color: 'red', iconColor: 'red' })
+  expect(resolve({ buttons: [{ command: '/a', iconColor: 'blue' }] }, [], cwd)!.left[0].iconColor).toBe('blue')
+})
+
+test('layout places and orders; unlisted go last on the left', () => {
+  const l = resolve({ ...base, layout: { left: ['c'], right: ['b', 'a'] } }, [], cwd)!
+  expect([ids(l.left), ids(l.right)]).toEqual([['c'], ['b', 'a']])
+  const m = resolve({ ...base, layout: { right: ['a'], left: ['c'] } }, [], cwd)!
+  expect([ids(m.left), ids(m.right)]).toEqual([['c', 'b'], ['a']])
+})
+
+test('hidden in the global layout; all hidden hides the band', () => {
+  expect(ids(resolve({ ...base, layout: { hidden: ['a'] } }, [], cwd)!.left)).toEqual(['b', 'c'])
+  expect(resolve({ ...base, layout: { hidden: ['a', 'b', 'c'] } }, [], cwd)).toBeUndefined()
+})
+
+test('show: opt-out shows, opt-in hides until a directory enables it', () => {
+  expect(resolve({ ...base, showByDefault: false }, [], cwd)).toBeUndefined()
+  expect(resolve({ ...base, showByDefault: false, directories: { '/work/': { show: true } } }, [], cwd)).toBeDefined()
+  expect(resolve({ ...base, directories: { '/work': { show: false } } }, [], cwd)).toBeUndefined()
+  expect(resolve({ ...base, directories: { '/workshop': { show: false } } }, [], cwd)).toBeDefined()
+})
+
+test('a directory inherits global, and what it mentions about a button wins', () => {
+  const c: Config = {
+    ...base,
+    layout: { left: ['a'], right: ['b'], hidden: ['c'], gap: 3 },
+    directories: {
+      '/x': { layout: { right: ['a'] } },
+      '/y': { layout: { left: ['b'] } },
+      '/z': { layout: { hidden: ['a'], left: ['c'] } },
+    },
+  }
+  const at = (dir: string) => {
+    const l = resolve(c, [], dir)!
+    return [ids(l.left), ids(l.right)]
+  }
+  expect(at('/elsewhere')).toEqual([['a'], ['b']])
+  // right in global, left in the folder: left. Global left a moved to the right by the folder.
+  expect(at('/x')).toEqual([[], ['a', 'b']])
+  expect(at('/y')).toEqual([['b', 'a'], []])
+  // hidden in the folder wins; placing a globally hidden button shows it.
+  expect(at('/z')).toEqual([['c'], ['b']])
+})
+
+test('a directory covers its subdirectories but never inherits from a parent directory', () => {
+  const c: Config = {
+    ...base,
+    layout: { gap: 3 },
+    directories: {
+      '/work': { layout: { hidden: ['c'], paddingLeft: 1 } },
+      '/work/api': { layout: { right: ['a'], gap: 1 } },
+    },
+  }
+  const deep = resolve(c, [], '/work/api/sub')!
+  expect([ids(deep.left), ids(deep.right)]).toEqual([['b', 'c'], ['a']])
+  expect(deep).toMatchObject({ gap: 1, paddingLeft: 0 })
+  for (const dir of ['/work', '/work/web']) {
+    const l = resolve(c, [], dir)!
+    expect(ids(l.left)).toEqual(['a', 'b'])
+    expect(l).toMatchObject({ gap: 3, paddingLeft: 1 })
+  }
+})
