@@ -1,15 +1,25 @@
+import { atom, update } from 'claude-code'
+
 import type { Button } from './resolve'
 
-// What a click does. A command runs as a slash command (it waits for the turn to end, as the engine queues it);
-// text is sent as a chat message. An action does nothing here: the plugin that contributed it hooks the press itself.
+// The plugins whose band a quickbar button hid, held for the session only. Each file that uses it spells the reference.
+const hiddenBands = atom({ plugin: 'cc-quickbar', key: 'hiddenBands' } as const, [] as string[])
+
+// What a click does. A command runs as a slash command and chat is sent as a message; both wait for the turn to end,
+// as the engine queues them. A band toggles another plugin's band at once. A function does nothing here: the plugin
+// that contributed the button hooks the press itself.
 export function press($: any, b: Button): () => void {
   return () => {
     const fail = (err: unknown) => $.ui.toast(`quickbar: ${b.label} failed: ${String(err)}`)
-    if (b.kind === 'command') {
-      const [name, ...args] = b.value!.replace(/^\//, '').split(/\s+/)
+    if (!b.action) return
+    if (b.type === 'command') {
+      const [name, ...args] = b.action.replace(/^\//, '').split(/\s+/)
       $.command.run({ command: name, args: args.join(' ') }).catch(fail)
-    } else if (b.kind === 'text') {
-      $.prompt.submit({ text: b.value! }).catch(fail)
+    } else if (b.type === 'chat') {
+      $.prompt.submit({ text: b.action }).catch(fail)
+    } else if (b.type === 'band') {
+      const plugin = b.action
+      void update($, hiddenBands, list => (list.includes(plugin) ? list.filter(p => p !== plugin) : [...list, plugin]))
     }
   }
 }

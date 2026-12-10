@@ -17,8 +17,9 @@ One row of buttons above the prompt. A button runs a slash command, sends chat t
     "position": "bottom"
   },
   "buttons": [
-    { "id": "review", "label": "review", "icon": "✎", "color": "white", "iconColor": "cyan", "text": "Review my last change" },
-    { "command": "/status" }
+    { "id": "review", "type": "chat", "action": "Review my last change", "icon": "✎", "iconColor": "cyan" },
+    { "type": "command", "action": "/status" },
+    { "type": "band", "action": "ponytail", "label": "ponytail band" }
   ],
   "directories": {
     "/path/to/repo": { "show": true, "layout": { "right": ["multidiff", "review"], "hidden": [] } }
@@ -27,9 +28,18 @@ One row of buttons above the prompt. A button runs a slash command, sends chat t
 ```
 
 ### Buttons
-- All fields are optional: `id`, `label`, `icon`, `color` (white), `iconColor` (defaults to `color`), `command`, `text`.
-- A button with neither `command` nor `text` does nothing, unless a plugin answers its press.
-- A slash command waits for the agent to finish. An action (plugin code) does not.
+A button has a `type` (what a press does) and an `action` (what it needs):
+
+| `type` | `action` | Runs |
+| --- | --- | --- |
+| `command` | a slash command, e.g. `/status` | when Claude is idle |
+| `chat` | a message to send | when Claude is idle |
+| `band` | a plugin name: hides or shows that plugin's band above the prompt | at once; kept for the session only |
+| `function` | none: code in the plugin that contributed the button | at once |
+
+- `id`, `label`, `icon`, `color` (white) and `iconColor` (defaults to `color`) are optional. The label defaults to the command, the message's first 20 characters, the plugin name, or the id.
+- A button with no `type` does nothing. `function` is for plugins: a user does not write it.
+- The quickbar never hides its own band.
 
 ### Layout
 - `left` / `right`: button ids, in order. Buttons not named go last on the left, in the order defined.
@@ -48,7 +58,7 @@ One row of buttons above the prompt. A button runs a slash command, sends chat t
 - All buttons hidden hides the bar.
 
 ## Plugins contributing a button
-1. Write `~/.claude/quickbar.d/<plugin>.json`: `{ "id": "<plugin>", "label": "...", "icon": "..." }`.
+1. Write `~/.claude/quickbar.d/<plugin>.json`: `{ "id": "<plugin>", "label": "...", "icon": "..." }`. The button is a `function` unless the file gives another `type` and `action`.
 2. Handle the press: `on('ui.press', { plugin: 'cc-quickbar', element: '<id>' }, ...)`, with no `next`, and do not await long work.
 
-Where a button sits is the user's choice, so a contributed button carries no layout. The user's config can override its label, icon and colours with the same `id`.
+Where a button sits is the user's choice, so a contributed button carries no layout. The user's config can override its label, icon and colours with the same `id`, but not what it does.

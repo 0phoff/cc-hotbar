@@ -1,5 +1,8 @@
 // Pure logic: turns the config file and the buttons plugins contributed into the layout to draw.
-export type Spec = { id?: string; icon?: string; label?: string; color?: string; iconColor?: string; command?: string; text?: string }
+// What a press does: command (a slash command), chat (a message to send), band (hide or show another plugin's band),
+// function (code in the plugin that contributed the button). The action says which command, message or plugin.
+export type Type = 'command' | 'chat' | 'band' | 'function'
+export type Spec = { id?: string; icon?: string; label?: string; color?: string; iconColor?: string; type?: Type; action?: string }
 export type Space = number | string
 export type Position = 'top' | 'bottom'
 export type LayoutConfig = { left?: string[]; right?: string[]; hidden?: string[]; gap?: Space; paddingLeft?: Space; paddingRight?: Space; position?: Position }
@@ -15,15 +18,16 @@ export type Button = {
   icon?: string
   color: string
   iconColor: string
-  // command and text run here; an action is answered by the plugin that contributed it, else it does nothing.
-  kind: 'command' | 'text' | 'action'
-  value?: string
+  // A button with no (or an unknown) type does nothing.
+  type: Type | 'none'
+  action?: string
 }
 export type Layout = { left: Button[]; right: Button[]; gap: Space; paddingLeft: Space; paddingRight: Space; position?: Position }
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
 const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined)
 const space = (v: unknown) => (typeof v === 'number' || (typeof v === 'string' && v.trim()) ? (v as Space) : undefined)
+const typeOf = (v: unknown): Type | undefined => (v === 'command' || v === 'chat' || v === 'band' || v === 'function' ? v : undefined)
 const where = (v: unknown): Position | undefined => (v === 'top' || v === 'bottom' ? v : undefined)
 const slug = (s: string) => s.replace(/^\//, '').trim().split(/\s+/)[0] ?? ''
 
@@ -67,32 +71,34 @@ export function resolve(config: Config, contributed: Spec[], cwd: string): Layou
   }
 
   const specs = new Map<string, Spec>()
+  // A plugin's button is a function unless it says otherwise; the user can restyle it but not change what it does.
   for (const spec of contributed) {
     const id = str(spec?.id)
-    if (id) specs.set(id, spec)
+    if (id) specs.set(id, { ...spec, type: typeOf(spec.type) ?? 'function' })
   }
   ;(config.buttons ?? []).forEach((spec, i) => {
     if (!spec || typeof spec !== 'object') return
-    const command = str(spec.command)
-    const id = str(spec.id) ?? (command ? slug(command) : `text-${i}`)
-    specs.set(id, { ...specs.get(id), ...spec })
+    const action = str(spec.action)
+    const id = str(spec.id) ?? (spec.type === 'command' && action ? slug(action) : `button-${i}`)
+    const prior = specs.get(id)
+    specs.set(id, prior ? { ...prior, ...spec, type: prior.type, action: prior.action } : spec)
   })
 
   const buttons = new Map<string, Button>()
   for (const [id, spec] of specs) {
     if (fate.get(id) === 'hidden') continue
-    const command = str(spec.command)
-    const text = str(spec.text)
+    const type = typeOf(spec.type)
+    const action = str(spec.action)
     const color = str(spec.color) ?? 'white'
+    const fallback = type === 'command' && action ? slug(action) : type === 'chat' && action ? action.slice(0, 20) : type === 'band' && action ? action : id
     buttons.set(id, {
       id,
-      // With neither a command nor text a button is an action: a plugin may answer the press, otherwise it does nothing.
-      kind: command ? 'command' : text ? 'text' : 'action',
-      value: command ?? text,
+      type: type ?? 'none',
+      action,
       icon: str(spec.icon),
       color,
       iconColor: str(spec.iconColor) ?? color,
-      label: str(spec.label) ?? (command ? slug(command) : text ? text.slice(0, 20) : id),
+      label: str(spec.label) ?? fallback,
     })
   }
 

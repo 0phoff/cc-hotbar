@@ -4,23 +4,23 @@ import type { Config } from './resolve'
 
 const cwd = '/work/api/sub'
 const ids = (b: { id: string }[] | undefined) => b?.map(x => x.id)
-const btn = (c: string) => ({ command: `/${c}` })
+const btn = (c: string) => ({ type: 'command' as const, action: `/${c}` })
 const base: Config = { buttons: [btn('a'), btn('b'), btn('c')] }
 
 test('defaults: white, no icon, left, gap 1, label from command', () => {
-  const l = resolve({ buttons: [{ command: '/credit-status --x' }] }, [], cwd)!
-  expect(l.left[0]).toMatchObject({ id: 'credit-status', label: 'credit-status', color: 'white', kind: 'command', icon: undefined })
+  const l = resolve({ buttons: [{ type: 'command', action: '/credit-status --x' }] }, [], cwd)!
+  expect(l.left[0]).toMatchObject({ id: 'credit-status', label: 'credit-status', color: 'white', type: 'command', icon: undefined })
   expect(l).toMatchObject({ right: [], gap: 1, paddingLeft: 0, paddingRight: 0 })
 })
 
 test('a button with nothing to do is kept and does nothing', () => {
-  expect(resolve({ buttons: [{ id: 'idle' }] }, [], cwd)!.left[0]).toMatchObject({ id: 'idle', kind: 'action' })
+  expect(resolve({ buttons: [{ id: 'idle' }] }, [], cwd)!.left[0]).toMatchObject({ id: 'idle', type: 'none' })
 })
 
-test('contributed buttons are actions; config overrides their look; iconColor falls back to color', () => {
+test('contributed buttons are functions; config overrides their look; iconColor falls back to color', () => {
   const b = resolve({ buttons: [{ id: 'md', color: 'red' }] }, [{ id: 'md', label: 'multidiff', icon: '⎇' }], cwd)!.left[0]
-  expect(b).toMatchObject({ kind: 'action', label: 'multidiff', icon: '⎇', color: 'red', iconColor: 'red' })
-  expect(resolve({ buttons: [{ command: '/a', iconColor: 'blue' }] }, [], cwd)!.left[0].iconColor).toBe('blue')
+  expect(b).toMatchObject({ type: 'function', label: 'multidiff', icon: '⎇', color: 'red', iconColor: 'red' })
+  expect(resolve({ buttons: [{ type: 'command', action: '/a', iconColor: 'blue' }] }, [], cwd)!.left[0].iconColor).toBe('blue')
 })
 
 test('layout places and orders; unlisted go last on the left', () => {
@@ -96,4 +96,14 @@ test('placeRows moves only the quickbar row', () => {
   expect(placeRows(rows, 'me', 'top').map(r => r.plugin)).toEqual(['me', 'a', 'b'])
   expect(placeRows(rows, 'me', 'bottom').map(r => r.plugin)).toEqual(['a', 'b', 'me'])
   expect(placeRows(rows, 'me').map(r => r.plugin)).toEqual(['a', 'me', 'b'])
+})
+
+test('types: labels, and the user cannot change what a plugin button does', () => {
+  const l = resolve({ buttons: [{ type: 'band', action: 'ponytail' }, { type: 'chat', action: 'Review my last change please' }, { id: 'md', type: 'command', action: '/x', label: 'diffs' }] }, [{ id: 'md', icon: '⎇' }], cwd)!
+  expect(l.left.map(b => [b.id, b.type, b.label])).toEqual([
+    ['md', 'function', 'diffs'],
+    ['button-0', 'band', 'ponytail'],
+    ['button-1', 'chat', 'Review my last chang'],
+  ])
+  expect(l.left[0].action).toBeUndefined()
 })
