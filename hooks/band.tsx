@@ -1,12 +1,17 @@
+import { atom, read } from 'claude-code'
+
 import { load } from './load'
 import { press } from './press'
 import { resolve } from './resolve'
 import type { Button as Spec } from './resolve'
 
+// Whether the person hid the quickbar with /quickbar, held for the session only. Each file that uses it spells the reference.
+const hidden = atom({ plugin: 'cc-quickbar', key: 'hidden' } as const, false)
+
 // The quickbar row: left buttons and right buttons beside whatever the other plugins drew, or nothing when none apply.
 export async function band($: any, e: any, next: (e: any) => Promise<any>) {
   const below = await next(e)
-  if (e.props.hasSurvey) return below
+  if (e.props.hasSurvey || (await read($, hidden))) return below
   const { config, contributed } = await load($)
   const layout = resolve(config, contributed, await $.session.cwd())
   if (!layout) return below
@@ -29,7 +34,7 @@ export async function band($: any, e: any, next: (e: any) => Promise<any>) {
   return (
     <Box flexDirection="row">
       {below}
-      <Box flexDirection="row" flexWrap="wrap" flexGrow={1} flexShrink={1} marginLeft={below ? 2 : 0} paddingLeft={layout.paddingLeft} paddingRight={layout.paddingRight}>
+      <Box flexDirection="row" flexWrap="wrap" flexGrow={1} flexShrink={1} paddingLeft={layout.paddingLeft} paddingRight={layout.paddingRight}>
         {group(layout.left, { flexShrink: 1 })}
         {group(layout.right, { flexGrow: 1, justifyContent: 'flex-end' })}
       </Box>

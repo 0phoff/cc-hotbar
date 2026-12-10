@@ -2,6 +2,8 @@
 
 One row of buttons above the prompt. A button runs a slash command, sends chat text, or triggers an action another plugin provides.
 
+`/quickbar` shows or hides the quickbar for the current session (it works while Claude is busy).
+
 ## Config: `~/.claude/quickbar.json`
 
 ```json
