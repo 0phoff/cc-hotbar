@@ -1,7 +1,8 @@
 // Pure logic: turns the config file and the buttons plugins contributed into the layout to draw.
 export type Spec = { id?: string; icon?: string; label?: string; color?: string; iconColor?: string; command?: string; text?: string }
 export type Space = number | string
-export type LayoutConfig = { left?: string[]; right?: string[]; hidden?: string[]; gap?: Space; paddingLeft?: Space; paddingRight?: Space }
+export type Position = 'top' | 'bottom'
+export type LayoutConfig = { left?: string[]; right?: string[]; hidden?: string[]; gap?: Space; paddingLeft?: Space; paddingRight?: Space; position?: Position }
 export type Config = {
   showByDefault?: boolean
   buttons?: Spec[]
@@ -18,11 +19,12 @@ export type Button = {
   kind: 'command' | 'text' | 'action'
   value?: string
 }
-export type Layout = { left: Button[]; right: Button[]; gap: Space; paddingLeft: Space; paddingRight: Space }
+export type Layout = { left: Button[]; right: Button[]; gap: Space; paddingLeft: Space; paddingRight: Space; position?: Position }
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
 const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined)
 const space = (v: unknown) => (typeof v === 'number' || (typeof v === 'string' && v.trim()) ? (v as Space) : undefined)
+const where = (v: unknown): Position | undefined => (v === 'top' || v === 'bottom' ? v : undefined)
 const slug = (s: string) => s.replace(/^\//, '').trim().split(/\s+/)[0] ?? ''
 
 // The one directory entry that applies: the deepest whose path holds cwd. A directory covers its subdirectories,
@@ -45,6 +47,7 @@ export function resolve(config: Config, contributed: Spec[], cwd: string): Layou
   const gap = pick('gap', 1)
   const paddingLeft = pick('paddingLeft', 0)
   const paddingRight = pick('paddingRight', 0)
+  const position = where(dir?.layout?.position) ?? where(global?.position)
   if (!show) return undefined
 
   // Placement and hiding, button by button: the directory's mention of a button wins over the global one.
@@ -99,7 +102,15 @@ export function resolve(config: Config, contributed: Spec[], cwd: string): Layou
   // Buttons nobody places go last on the left, in the order they were defined.
   const placed = new Set([...leftNamed, ...rightNamed].map(b => b.id))
   const rest = [...buttons.values()].filter(b => !placed.has(b.id))
-  const layout = { left: [...leftNamed, ...rest], right: rightNamed, gap, paddingLeft, paddingRight }
+  const layout = { left: [...leftNamed, ...rest], right: rightNamed, gap, paddingLeft, paddingRight, position }
   // Nothing left to show: the band hides.
   return layout.left.length + layout.right.length === 0 ? undefined : layout
+}
+
+// Puts the quickbar's own row first (top) or last (bottom) among the band's rows; the others keep their order.
+export function placeRows<T extends { plugin: string }>(rows: readonly T[], me: string, position?: Position): T[] {
+  if (!position) return [...rows]
+  const mine = rows.filter(r => r.plugin === me)
+  const others = rows.filter(r => r.plugin !== me)
+  return position === 'top' ? [...mine, ...others] : [...others, ...mine]
 }

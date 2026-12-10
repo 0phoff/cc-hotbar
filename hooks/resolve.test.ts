@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { resolve } from './resolve'
+import { placeRows, resolve } from './resolve'
 import type { Config } from './resolve'
 
 const cwd = '/work/api/sub'
@@ -81,4 +81,19 @@ test('a directory covers its subdirectories but never inherits from a parent dir
     expect(ids(l.left)).toEqual(['a', 'b'])
     expect(l).toMatchObject({ gap: 3, paddingLeft: 1 })
   }
+})
+
+test('position: global, replaced by a directory, ignored when invalid', () => {
+  const c: Config = { ...base, layout: { position: 'top' }, directories: { '/x': { layout: { position: 'bottom' } }, '/y': { layout: { position: 'sideways' as never } } } }
+  expect(resolve(c, [], '/elsewhere')!.position).toBe('top')
+  expect(resolve(c, [], '/x')!.position).toBe('bottom')
+  expect(resolve(c, [], '/y')!.position).toBe('top')
+  expect(resolve(base, [], '/x')!.position).toBeUndefined()
+})
+
+test('placeRows moves only the quickbar row', () => {
+  const rows = [{ plugin: 'a' }, { plugin: 'me' }, { plugin: 'b' }]
+  expect(placeRows(rows, 'me', 'top').map(r => r.plugin)).toEqual(['me', 'a', 'b'])
+  expect(placeRows(rows, 'me', 'bottom').map(r => r.plugin)).toEqual(['a', 'b', 'me'])
+  expect(placeRows(rows, 'me').map(r => r.plugin)).toEqual(['a', 'me', 'b'])
 })
