@@ -42,7 +42,7 @@ export function resolve(config: Config, contributed: Spec[], cwd: string): Layou
   const show = typeof dir?.show === 'boolean' ? dir.show : config.showByDefault ?? true
   // Look settings: what the directory names replaces the global value.
   const pick = <K extends 'gap' | 'paddingLeft' | 'paddingRight'>(k: K, d: Space) => space(dir?.layout?.[k]) ?? space(global?.[k]) ?? d
-  const gap = pick('gap', 2)
+  const gap = pick('gap', 1)
   const paddingLeft = pick('paddingLeft', 0)
   const paddingRight = pick('paddingRight', 0)
   if (!show) return undefined

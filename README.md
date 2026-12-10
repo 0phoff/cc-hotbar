@@ -33,7 +33,7 @@ One row of buttons above the prompt. A button runs a slash command, sends chat t
 ### Layout
 - `left` / `right`: button ids, in order. Buttons not named go last on the left, in the order defined.
 - `hidden`: button ids not shown. Hidden by default here, or per directory.
-- `gap`, `paddingLeft`, `paddingRight`: cells or a size name. Defaults 2, 0, 0.
+- `gap`, `paddingLeft`, `paddingRight`: cells or a size name. Defaults 1, 0, 0.
 - If the groups do not fit on one line, the right group wraps to its own line, still on the right.
 
 ### Per directory
