@@ -1,7 +1,7 @@
 declare module 'claude-code' {
   interface PluginState {
     'cc-quickbar': {
-      hiddenBands: string[]
+      toggledBands: string[]
       hidden: boolean
     }
   }

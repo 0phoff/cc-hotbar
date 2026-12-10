@@ -2,8 +2,8 @@ import { atom, update } from 'claude-code'
 
 import type { Button } from './resolve'
 
-// The plugins whose band a quickbar button hid, held for the session only. Each file that uses it spells the reference.
-const hiddenBands = atom({ plugin: 'cc-quickbar', key: 'hiddenBands' } as const, [] as string[])
+// The bands a quickbar button flipped since the session began (the opposite of their start state), held for the session only. Each file that uses it spells the reference.
+const toggledBands = atom({ plugin: 'cc-quickbar', key: 'toggledBands' } as const, [] as string[])
 
 // What a click does. A command runs as a slash command and chat is sent as a message; both wait for the turn to end,
 // as the engine queues them. A band toggles another plugin's band at once. A function does nothing here: the plugin
@@ -19,7 +19,7 @@ export function press($: any, b: Button): () => void {
       $.prompt.submit({ text: b.action }).catch(fail)
     } else if (b.type === 'band') {
       const plugin = b.action
-      void update($, hiddenBands, list => (list.includes(plugin) ? list.filter(p => p !== plugin) : [...list, plugin]))
+      void update($, toggledBands, list => (list.includes(plugin) ? list.filter(p => p !== plugin) : [...list, plugin]))
     }
   }
 }

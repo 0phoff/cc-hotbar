@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { placeRows, resolve } from './resolve'
+import { hiddenBands, placeRows, resolve } from './resolve'
 import type { Config } from './resolve'
 
 const cwd = '/work/api/sub'
@@ -106,4 +106,16 @@ test('types: labels, and the user cannot change what a plugin button does', () =
     ['button-1', 'chat', 'Review my last chang'],
   ])
   expect(l.left[0].action).toBeUndefined()
+})
+
+test('band start state: true hides, false and unset leave it shown, a press flips it', () => {
+  const l = resolve({ buttons: [
+    { id: 'p', type: 'band', action: 'ponytail', startHidden: true },
+    { id: 'q', type: 'band', action: 'other', startHidden: false },
+    { id: 'r', type: 'band', action: 'third' },
+  ] }, [], cwd)!
+  const bs = l.left
+  expect([...hiddenBands(bs, [])]).toEqual(['ponytail'])
+  expect([...hiddenBands(bs, ['ponytail'])]).toEqual([])
+  expect([...hiddenBands(bs, ['other', 'third'])].sort()).toEqual(['ponytail', 'other', 'third'].sort())
 })

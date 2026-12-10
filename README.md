@@ -21,7 +21,7 @@ One row of buttons above the prompt. A button runs a slash command, sends chat t
   "buttons": [
     { "id": "review", "type": "chat", "action": "Review my last change", "icon": "✎", "iconColor": "cyan" },
     { "type": "command", "action": "/status" },
-    { "type": "band", "action": "ponytail", "label": "ponytail band" }
+    { "type": "band", "action": "ponytail", "label": "ponytail band", "startHidden": true }
   ],
   "directories": {
     "/path/to/repo": { "show": true, "layout": { "right": ["multidiff", "review"], "hidden": [] } }
@@ -41,6 +41,7 @@ A button has a `type` (what a press does) and an `action` (what it needs):
 
 - `id`, `label`, `icon`, `color` (white) and `iconColor` (defaults to `color`) are optional. The label defaults to the command, the message's first 20 characters, the plugin name, or the id.
 - A button with no `type` does nothing. `function` is for plugins: a user does not write it.
+- `startHidden` (band buttons): `true` starts the session with that band hidden, `false` shown, unset leaves it as it is. A press flips it; a restart resets it. It applies only while the bar and the button are shown.
 - The quickbar never hides its own band.
 
 ### Layout

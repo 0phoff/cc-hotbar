@@ -2,7 +2,7 @@
 // What a press does: command (a slash command), chat (a message to send), band (hide or show another plugin's band),
 // function (code in the plugin that contributed the button). The action says which command, message or plugin.
 export type Type = 'command' | 'chat' | 'band' | 'function'
-export type Spec = { id?: string; icon?: string; label?: string; color?: string; iconColor?: string; type?: Type; action?: string }
+export type Spec = { id?: string; icon?: string; label?: string; color?: string; iconColor?: string; type?: Type; action?: string; startHidden?: boolean }
 export type Space = number | string
 export type Position = 'top' | 'bottom'
 export type LayoutConfig = { left?: string[]; right?: string[]; hidden?: string[]; gap?: Space; paddingLeft?: Space; paddingRight?: Space; position?: Position }
@@ -21,6 +21,8 @@ export type Button = {
   // A button with no (or an unknown) type does nothing.
   type: Type | 'none'
   action?: string
+  // For a band button: true hides the band at the start of a session, false shows it, unset leaves it alone.
+  startHidden?: boolean
 }
 export type Layout = { left: Button[]; right: Button[]; gap: Space; paddingLeft: Space; paddingRight: Space; position?: Position }
 
@@ -95,6 +97,7 @@ export function resolve(config: Config, contributed: Spec[], cwd: string): Layou
       id,
       type: type ?? 'none',
       action,
+      startHidden: typeof spec.startHidden === 'boolean' ? spec.startHidden : undefined,
       icon: str(spec.icon),
       color,
       iconColor: str(spec.iconColor) ?? color,
@@ -119,4 +122,12 @@ export function placeRows<T extends { plugin: string }>(rows: readonly T[], me: 
   const mine = rows.filter(r => r.plugin === me)
   const others = rows.filter(r => r.plugin !== me)
   return position === 'top' ? [...mine, ...others] : [...others, ...mine]
+}
+
+// The plugins whose band is hidden now: a band's start state (startHidden), flipped by each press since the session began.
+export function hiddenBands(buttons: readonly Button[], toggled: readonly string[]): Set<string> {
+  const start = new Set(buttons.flatMap(b => (b.type === 'band' && b.startHidden === true && b.action ? [b.action] : [])))
+  const flipped = new Set(toggled)
+  const all = new Set([...start, ...flipped])
+  return new Set([...all].filter(plugin => start.has(plugin) !== flipped.has(plugin)))
 }
