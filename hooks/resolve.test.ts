@@ -7,10 +7,10 @@ const ids = (b: { id: string }[] | undefined) => b?.map(x => x.id)
 const btn = (c: string) => ({ type: 'command' as const, action: `/${c}` })
 const base: Config = { buttons: [btn('a'), btn('b'), btn('c')] }
 
-test('defaults: white, no icon, left, gap 1, label from command', () => {
+test('defaults: white, no icon, left, gap 0, label from command', () => {
   const l = resolve({ buttons: [{ type: 'command', action: '/credit-status --x' }] }, [], cwd)!
   expect(l.left[0]).toMatchObject({ id: 'credit-status', label: 'credit-status', color: 'white', type: 'command', icon: undefined })
-  expect(l).toMatchObject({ right: [], gap: 1, paddingLeft: 0, paddingRight: 0 })
+  expect(l).toMatchObject({ right: [], gap: 0, paddingLeft: 0, paddingRight: 0 })
 })
 
 test('a button with nothing to do is kept and does nothing', () => {

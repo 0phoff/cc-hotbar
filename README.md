@@ -44,7 +44,7 @@ A button has a `type` (what a press does) and an `action` (what it needs):
 ### Layout
 - `left` / `right`: button ids, in order. Buttons not named go last on the left, in the order defined.
 - `hidden`: button ids not shown. Hidden by default here, or per directory.
-- `gap`, `paddingLeft`, `paddingRight`: cells or a size name. Defaults 1, 0, 0.
+- `gap`, `paddingLeft`, `paddingRight`: cells or a size name. Defaults 0, 0, 0.
 - `position`: `top` or `bottom`. Puts the quickbar's row first or last among the rows above the prompt (`bottom` is the row closest to the prompt). Unset, the engine decides.
 - If the groups do not fit on one line, the right group wraps to its own line, still on the right.
 
