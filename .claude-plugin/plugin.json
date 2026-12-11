@@ -1,5 +1,5 @@
 {
-  "name": "cc-quickbar",
+  "name": "cc-hotbar",
   "version": "0.1.0",
   "description": "One row of buttons above the prompt that run slash commands, send chat text, or trigger actions other plugins provide.",
   "author": {

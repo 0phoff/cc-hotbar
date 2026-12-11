@@ -116,7 +116,7 @@ export function resolve(config: Config, contributed: Spec[], cwd: string): Layou
   return layout.left.length + layout.right.length === 0 ? undefined : layout
 }
 
-// Puts the quickbar's own row first (top) or last (bottom) among the band's rows; the others keep their order.
+// Puts the hotbar's own row first (top) or last (bottom) among the band's rows; the others keep their order.
 export function placeRows<T extends { plugin: string }>(rows: readonly T[], me: string, position?: Position): T[] {
   if (!position) return [...rows]
   const mine = rows.filter(r => r.plugin === me)

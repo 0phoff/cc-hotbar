@@ -91,7 +91,7 @@ test('position: global, replaced by a directory, ignored when invalid', () => {
   expect(resolve(base, [], '/x')!.position).toBeUndefined()
 })
 
-test('placeRows moves only the quickbar row', () => {
+test('placeRows moves only the hotbar row', () => {
   const rows = [{ plugin: 'a' }, { plugin: 'me' }, { plugin: 'b' }]
   expect(placeRows(rows, 'me', 'top').map(r => r.plugin)).toEqual(['me', 'a', 'b'])
   expect(placeRows(rows, 'me', 'bottom').map(r => r.plugin)).toEqual(['a', 'b', 'me'])

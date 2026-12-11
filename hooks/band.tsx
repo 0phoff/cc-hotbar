@@ -5,10 +5,10 @@ import { press } from './press'
 import { resolve } from './resolve'
 import type { Button as Spec } from './resolve'
 
-// Whether the person hid the quickbar with /quickbar, held for the session only. Each file that uses it spells the reference.
-const hidden = atom({ plugin: 'cc-quickbar', key: 'hidden' } as const, false)
+// Whether the person hid the hotbar with /hotbar, held for the session only. Each file that uses it spells the reference.
+const hidden = atom({ plugin: 'cc-hotbar', key: 'hidden' } as const, false)
 
-// The quickbar row: left buttons and right buttons beside whatever the other plugins drew, or nothing when none apply.
+// The hotbar row: left buttons and right buttons beside whatever the other plugins drew, or nothing when none apply.
 export async function band($: any, e: any, next: (e: any) => Promise<any>) {
   const below = await next(e)
   if (e.props.hasSurvey || (await read($, hidden))) return below

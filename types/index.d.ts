@@ -1,6 +1,6 @@
 declare module 'claude-code' {
   interface PluginState {
-    'cc-quickbar': {
+    'cc-hotbar': {
       toggledBands: string[]
       hidden: boolean
     }
