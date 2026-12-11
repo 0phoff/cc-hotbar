@@ -36,10 +36,10 @@ test('hidden in the global layout; all hidden hides the band', () => {
 })
 
 test('show: opt-out shows, opt-in hides until a directory enables it', () => {
-  expect(resolve({ ...base, showByDefault: false }, [], cwd)).toBeUndefined()
-  expect(resolve({ ...base, showByDefault: false, directories: { '/work/': { show: true } } }, [], cwd)).toBeDefined()
-  expect(resolve({ ...base, directories: { '/work': { show: false } } }, [], cwd)).toBeUndefined()
-  expect(resolve({ ...base, directories: { '/workshop': { show: false } } }, [], cwd)).toBeDefined()
+  expect(resolve({ ...base, layout: { show: false } }, [], cwd)).toBeUndefined()
+  expect(resolve({ ...base, layout: { show: false }, directories: { '/work/': { layout: { show: true } } } }, [], cwd)).toBeDefined()
+  expect(resolve({ ...base, directories: { '/work': { layout: { show: false } } } }, [], cwd)).toBeUndefined()
+  expect(resolve({ ...base, directories: { '/workshop': { layout: { show: false } } } }, [], cwd)).toBeDefined()
 })
 
 test('a directory inherits global, and what it mentions about a button wins', () => {

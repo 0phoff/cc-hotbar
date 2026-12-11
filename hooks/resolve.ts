@@ -5,12 +5,11 @@ export type Type = 'command' | 'chat' | 'band' | 'function'
 export type Spec = { id?: string; icon?: string; label?: string; color?: string; iconColor?: string; type?: Type; action?: string; startHidden?: boolean }
 export type Space = number | string
 export type Position = 'top' | 'bottom'
-export type LayoutConfig = { left?: string[]; right?: string[]; hidden?: string[]; gap?: Space; paddingLeft?: Space; paddingRight?: Space; position?: Position }
+export type LayoutConfig = { left?: string[]; right?: string[]; hidden?: string[]; gap?: Space; paddingLeft?: Space; paddingRight?: Space; position?: Position; show?: boolean }
 export type Config = {
-  showByDefault?: boolean
   buttons?: Spec[]
   layout?: LayoutConfig
-  directories?: Record<string, { show?: boolean; layout?: LayoutConfig }>
+  directories?: Record<string, { layout?: LayoutConfig }>
 }
 export type Button = {
   id: string
@@ -47,7 +46,7 @@ function matching(config: Config, cwd: string) {
 export function resolve(config: Config, contributed: Spec[], cwd: string): Layout | undefined {
   const dir = matching(config, cwd)[0]
   const global = config.layout
-  const show = typeof dir?.show === 'boolean' ? dir.show : config.showByDefault ?? true
+  const show = [dir?.layout?.show, global?.show].find((v): v is boolean => typeof v === 'boolean') ?? true
   // Look settings: what the directory names replaces the global value.
   const pick = <K extends 'gap' | 'paddingLeft' | 'paddingRight'>(k: K, d: Space) => space(dir?.layout?.[k]) ?? space(global?.[k]) ?? d
   const gap = pick('gap', 0)
